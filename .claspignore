@@ -17,3 +17,7 @@
 !DashboardView.html
 !TimelineView.html
 !appsscript.json
+!OpsAuditCore.js
+!OpsAuditScheduler.js
+!OpsAuditService.js
+!OpsAuditView.html
