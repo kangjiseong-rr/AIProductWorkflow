@@ -511,6 +511,9 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
     const recvEnd=S.recv.filter(r=>r.cancel).length,recvCancel=S.recv.filter(r=>/취소/.test(r.status)).length;
     const recvDone=S.recv.filter(r=>!r.cancel&&r.fin).length,recvAct=S.recv.length-recvEnd-recvDone;
     const noticed=S.mine.filter(r=>!r.cancel&&r.notice&&inPeriod(r.notice)).length;
+    const completed=S.mine.filter(r=>!r.cancel&&(r.done||r.fin));
+    const companies=new Set(completed.map(r=>r.company.trim()).filter(Boolean));
+    const products=new Set(completed.filter(r=>r.product.trim()).map(r=>JSON.stringify([r.company.trim(),r.product.trim()])));
     const noticeRate=pct(noticed,S.recv.length);
     const wait=st('대기'),rev=st('심사중')+st('보완'),supp=st('보완'),other=a.length-wait-rev;
     const tile=([k,v,u,d,c,when])=>`<div class="tile"><div class="k">${c?`<i class="ico" style="background:${c}"></i>`:''}${k}${when?`<span class="when">${when}</span>`:''}</div><div class="v">${v}<small>${v==='—'?'':u}</small></div><div class="d">${d}</div></div>`;
@@ -523,6 +526,8 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
       ['통보',noticeRate===null?noticed:`${noticed}<small>건</small> <span class="rate">${n1(noticeRate)}%</span>`,noticeRate===null?'건':'','','','기간'],
     ];
     const T=[
+      ['기업 수',companies.size,'개사','누적 심사완료 · 기업명 중복 제외',''],
+      ['확인 모델명(제품) 수',products.size,'개','누적 심사완료 · 기업별 제품명 중복 제외',''],
       ['마감 초과',late,'건','심사 진행 중 · 오늘 기준','var(--crit)'],
       ['마감 임박',soon,'건','잔여 3WD 이하','var(--warn)'],
       ['처리기간 중앙값',median(vals)===null?'—':n1(median(vals)),'WD',`평균 ${n1(avg(vals))}WD · 접수→심사완료`,''],

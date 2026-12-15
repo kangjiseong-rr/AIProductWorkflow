@@ -104,15 +104,17 @@ function _대상스프레드시트_() {
  * 배포한 계정 권한으로 실행되며(조회자에게 권한 동의 요구 없음), 접속한 사람의 이메일로 관리자·조회자만 허용한다.
  */
 function doGet(e) {
-  const 화면 = e && e.parameter && e.parameter.view === 'dashboard' ? 'dashboard' : 'timeline';
+  const 요청화면 = e && e.parameter && e.parameter.view;
+  const 화면 = ['dashboard', 'ops'].indexOf(요청화면) >= 0 ? 요청화면 : 'timeline';
   if (!_조회권한여부()) {
     return HtmlService.createHtmlOutput('<p style="font:14px Arial,sans-serif;padding:24px">관리자 또는 조회자로 등록된 계정만 볼 수 있는 화면입니다.</p>')
       .setTitle('접근 권한 없음');
   }
-  const 템플릿 = HtmlService.createTemplateFromFile(화면 === 'dashboard' ? 'DashboardView' : 'TimelineView');
+  if (화면 === 'ops') _opsUser_(false);
+  const 템플릿 = HtmlService.createTemplateFromFile(화면 === 'ops' ? 'OpsAuditView' : 화면 === 'dashboard' ? 'DashboardView' : 'TimelineView');
   템플릿.appUrl = _심사일정웹앱URL_();
   return 템플릿.evaluate()
-    .setTitle(화면 === 'dashboard' ? 'AI확인제 심사 현황' : 'AI확인제 심사 일정')
+    .setTitle(화면 === 'ops' ? 'AI확인제 업무 점검' : 화면 === 'dashboard' ? 'AI확인제 심사 현황' : 'AI확인제 심사 일정')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
