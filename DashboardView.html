@@ -23,13 +23,26 @@ body{background:#fcfcfb}
 .filters label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--sub);min-width:150px}
 .message{font-size:12px;color:var(--crit);padding:4px 0}
 .tiles{display:flex;gap:14px;margin:10px 0 14px;flex-wrap:wrap;align-items:stretch}
-.flow{flex:1 1 640px;display:flex;align-items:stretch;gap:4px}
+.flow{flex:1 1 100%;display:flex;align-items:stretch;gap:4px}
 .flow .tile{flex:1 1 0;min-width:0;background:#f7f9fb;border:2px solid #4f86cc}
 .flow .tile .v{font-size:30px;font-weight:700;color:var(--ink)}
 .flow .tile .v .rate{font-size:28px;font-weight:400;color:var(--muted);white-space:nowrap}
 .flow .tile .k{color:var(--ink);font-weight:700;font-size:13px}
 .flow .arrow{flex:0 0 auto;align-self:center;color:#a9a8a2;font-size:18px;font-weight:600}
-.subs{flex:1 1 420px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.subs{flex:1 1 100%;min-width:0}
+.subs h3{margin:0 0 6px;font-size:13px;color:var(--sub)}
+#tiles .subs{flex:2 1 280px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+#tiles .subs:last-child{flex:3 1 420px}
+#tiles .subs-grid .tile{flex:1 1 115px;background:var(--surface)}
+.subs-grid{display:flex;flex-wrap:wrap;gap:8px}
+.subs-grid .tile{flex:0 1 148px;padding:7px 8px}
+.subs-grid .tile .v{font-size:21px}
+.subs-grid .tile .v small{font-size:11px}
+.service-card-pair{flex:0 1 148px;display:grid;gap:8px;min-width:0}
+.dashboard-tabs{margin-top:8px}
+#totals .subs-grid+.subs-grid{margin-top:8px}
+#totals .tile{height:82px;flex-grow:0;flex-shrink:0}
+#totals .subs+.subs{margin-top:12px}
 .tile .when{font-size:10px;font-weight:400;color:var(--muted);margin-left:auto}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .tile .k{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:5px}
@@ -132,16 +145,22 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
 <body>
 <section id="db" aria-label="AI확인제 심사 현황 대시보드">
   <div class="head">
-    <div><h2>AI확인제 심사 현황</h2><div class="sub" id="read-time">시트에서 불러오는 중…</div></div>
+    <div><h2>AI확인제 심사 현황</h2><div class="sub" id="read-time">시트에서 불러오는 중…</div>
+      <div class="seg dashboard-tabs" role="group" aria-label="대시보드 보기">
+        <button type="button" data-dashboard="overview" aria-controls="overview" aria-pressed="true">심사 현황</button>
+        <button type="button" data-dashboard="totals" aria-controls="totals" aria-pressed="false">누적 실적</button>
+      </div>
+    </div>
     <div><? if (appUrl) { ?><a href="<?= appUrl ?>?view=timeline" target="_top">📊 일정 타임라인</a> &nbsp;<? } ?><button type="button" id="md-download">MD 다운로드</button> <button type="button" id="refresh">새로고침</button> <a id="source" href="#" target="_blank" rel="noopener">원본 시트</a></div>
   </div>
   <div id="error" class="message" role="alert" hidden></div>
   <div id="warning" class="message" role="status" hidden></div>
   <div class="filters">
-    <label>기간<select id="period"><option value="all">전체</option><option value="3">최근 3개월</option><option value="6" selected>최근 6개월</option><option value="year">올해</option></select></label>
+    <label>기간<select id="period"><option value="all" selected>전체</option><option value="3">최근 3개월</option><option value="6">최근 6개월</option><option value="year">올해</option></select></label>
     <label>담당 심사원<select id="owner"><option value="">전체 심사원</option></select></label>
     <span class="muted">접수 지표는 접수일자, 완료 지표는 심사완료일(비어 있으면 적합통보일) 기준으로 기간을 적용합니다. 진행 현황은 항상 오늘 기준입니다. 기간·일수는 모두 영업일(WD)입니다.</span>
   </div>
+  <div id="overview">
   <div class="tiles" id="tiles"></div>
   <div class="charts">
     <div class="card"><h3>처리기간 분포</h3><div class="desc">심사원 처리기간: 접수일자 → 심사완료일(비어 있으면 적합통보일) WD. 막대 높이 = 해당 구간 완료 건수</div>
@@ -171,6 +190,8 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
     <div class="desc" id="brief-desc">최근 4주(오늘까지 28일)와 직전 4주 비교 · 건수 증감은 영업일당으로 보정(명절·공휴일로 영업일 수가 달라도 공정하게 비교) · 위 기간 필터와 관계없이 고정, 담당 심사원 필터는 적용 · 종료(취소·부적합)는 수요에는 넣고 처리·적체에서는 뺌</div>
     <div class="brief-set" id="brief-set"><b>인력 산정 설정</b><label>평균 참여율 <input id="set-rate" type="number" min="1" max="100" step="5" inputmode="decimal">%</label><label>건당 표준 MD <input id="set-md" type="number" min="0" step="0.5" inputmode="decimal">일</label><button type="button" id="set-apply">적용</button><button type="button" id="set-save" hidden>설정 저장</button><span id="set-note" class="muted"></span></div>
     <div id="brief"></div><div id="brief-ai-out" hidden></div></div>
+  </div>
+  <section id="totals" aria-label="누적 실적" hidden></section>
 </section>
 <div id="tip" hidden></div>
 <script>
@@ -179,7 +200,7 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
   const $=s=>document.querySelector(s);
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const BASIC=15,MAXWD=45;
-  let payload=null,data=[],state={period:'6',briefBase:'today',rateOverride:null,stdOverride:null,owner:'',trend:'month',volume:'month',volView:'bar',heat:'week',cmpWeeks:1,sort:{key:'active',dir:-1}};
+  let payload=null,data=[],state={period:$('#period').value,briefBase:'today',rateOverride:null,stdOverride:null,owner:'',trend:'month',volume:'month',volView:'bar',heat:'week',cmpWeeks:1,sort:{key:'active',dir:-1}};
 
   const median=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;};
   const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
@@ -228,6 +249,7 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
     $('#error').hidden=true;
     setFields();
     render();
+    if(!$('#totals').hidden)renderTotals();
   }
 
   function sets(){
@@ -513,7 +535,6 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
     const noticed=S.mine.filter(r=>!r.cancel&&r.notice&&inPeriod(r.notice)).length;
     const noticeRate=pct(noticed,S.recv.length);
     const wait=st('대기'),rev=st('심사중')+st('보완'),supp=st('보완'),other=a.length-wait-rev;
-    const tile=([k,v,u,d,c,when])=>`<div class="tile"><div class="k">${c?`<i class="ico" style="background:${c}"></i>`:''}${k}${when?`<span class="when">${when}</span>`:''}</div><div class="v">${v}<small>${v==='—'?'':u}</small></div><div class="d">${d}</div></div>`;
     // 메인: 심사 흐름 순서(접수 → 대기 → 심사중 → 완료/종료 → 통보). 접수·완료·통보는 선택 기간, 대기·심사중은 오늘 기준.
     const F=[
       ['접수',S.recv.length,'건',`진행 ${recvAct} · 심사완료 ${recvDone} · 종료 ${recvEnd}`,'','기간'],
@@ -522,15 +543,75 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
       ['완료 / 취소',`${S.done.length}<small>건</small> / ${recvEnd}`,'건',`취소 ${recvCancel} · 부적합 ${recvEnd-recvCancel}`,'','기간'],
       ['통보',noticeRate===null?noticed:`${noticed}<small>건</small> <span class="rate">${n1(noticeRate)}%</span>`,noticeRate===null?'건':'','','','기간'],
     ];
-    const T=[
-      ['마감 초과',late,'건','심사 진행 중 · 오늘 기준','var(--crit)'],
-      ['마감 임박',soon,'건','잔여 3WD 이하','var(--warn)'],
-      ['처리기간 중앙값',median(vals)===null?'—':n1(median(vals)),'WD',`평균 ${n1(avg(vals))}WD · 접수→심사완료`,''],
-      ['최초 마감 내 심사완료',pct(firstOk,S.done.length)===null?'—':n1(pct(firstOk,S.done.length)),'%',`${firstOk}/${S.done.length}건`,'var(--good)'],
-      ['보완요청 발생',suppRate===null?'—':n1(suppRate),'%','기간 내 접수(취소 제외) 기준',''],
+    const groups=[
+      ['마감 현황',[
+        ['마감 초과',late,'건','심사 진행 중 · 오늘 기준','var(--crit)'],
+        ['마감 임박',soon,'건','잔여 3WD 이하','var(--warn)'],
+      ]],
+      ['심사 지표',[
+        ['처리기간 중앙값',median(vals)===null?'—':n1(median(vals)),'WD',`평균 ${n1(avg(vals))}WD · 접수→심사완료`,''],
+        ['최초 마감 내 심사완료',pct(firstOk,S.done.length)===null?'—':n1(pct(firstOk,S.done.length)),'%',`${firstOk}/${S.done.length}건`,'var(--good)'],
+        ['보완요청 발생',suppRate===null?'—':n1(suppRate),'%','기간 내 접수(취소 제외) 기준',''],
+      ]],
     ];
-    tileRows={flow:F,subs:T};
-    $('#tiles').innerHTML=`<div class="flow" aria-label="심사 흐름">${F.map(tile).join('<span class="arrow" aria-hidden="true">›</span>')}</div><div class="subs">${T.map(tile).join('')}</div>`;
+    tileRows={flow:F,groups};
+    $('#tiles').innerHTML=`<div class="flow" aria-label="심사 흐름">${F.map(tile).join('<span class="arrow" aria-hidden="true">›</span>')}</div>`
+      +groups.map(cardGroup).join('');
+  }
+
+    const tile=([k,v,u,d,c,when])=>`<div class="tile"><div class="k">${c?`<i class="ico" style="background:${c}"></i>`:''}${esc(k)}${when?`<span class="when">${when}</span>`:''}</div><div class="v">${v}<small>${v==='—'?'':u}</small></div>${d?`<div class="d">${d}</div>`:''}</div>`;
+    const cardRow=(rows,renderCard=tile)=>`<div class="subs-grid">${rows.map(renderCard).join('')}</div>`;
+    const cardGroup=([title,rows,separateTotal,renderCard])=>{
+      const content=separateTotal
+        ?cardRow(rows.slice(0,1))+(rows.length>1?cardRow(rows.slice(1)):'')
+        :rows.length?cardRow(rows,renderCard):'<div class="empty">집계할 완료 건이 없습니다.</div>';
+      return `<section class="subs"><h3>${title}</h3>${content}</section>`;
+    };
+
+  function totalsGroups(mine){
+    const completed=mine.filter(r=>!r.cancel&&(r.done||r.fin));
+    const companies=new Set(completed.map(r=>r.company.trim()).filter(Boolean));
+    const byCategory=new Map(),byServiceType=new Map(),companiesByRegion=new Map();
+    let products=0;
+    completed.forEach(r=>{
+      const category=r.category||'미기재';
+      byCategory.set(category,(byCategory.get(category)||0)+1);
+      const serviceType=r.serviceType||'미기재';
+      const count=Number(r.count);
+      const productCount=Number.isSafeInteger(count)&&count>0?count:0;
+      products+=productCount;
+      if(!byServiceType.has(serviceType))byServiceType.set(serviceType,{cases:0,products:0});
+      const service=byServiceType.get(serviceType);
+      service.cases++;
+      service.products+=productCount;
+      const company=r.company.trim();
+      if(!company)return;
+      const region=r.region||'미기재';
+      if(!companiesByRegion.has(region))companiesByRegion.set(region,new Set());
+      companiesByRegion.get(region).add(company);
+    });
+    const breakdown=(entries,unit)=>[...entries]
+      .sort(([a,x],[b,y])=>y-x||a.localeCompare(b,'ko'))
+      .map(([label,count])=>[label,count,unit,'','']);
+    return [
+      ['누적 완료 실적',[
+        ['완료 건수',completed.length,'건','누적 심사완료',''],
+        ['확인 모델명(제품) 수',products,'개','제품수 열 합계',''],
+      ]],
+      ['제품분류별 완료 건수',breakdown(byCategory,'건')],
+      ['제공형태별 완료 건수',breakdown([...byServiceType].map(([label,service])=>[label,service.cases]),'건')
+        .map(([label,count,unit])=>[label,count,unit,`확인 모델명 ${byServiceType.get(label).products}개`,'']),false,
+        row=>`<div class="service-card-pair">${tile(row.slice(0,3))}${tile(['확인 모델명 수',byServiceType.get(row[0]).products,'개'])}</div>`],
+      ['기업 수',[
+        ['총 기업 수',companies.size,'개사','완료 건의 기업명 중복 제외',''],
+        ...breakdown([...companiesByRegion].map(([region,names])=>[region,names.size]),'개사'),
+      ],true],
+    ];
+  }
+
+  function renderTotals(){
+    if(!payload)return;
+    $('#totals').innerHTML=totalsGroups(data.filter(r=>!state.owner||r.reviewer===state.owner)).map(cardGroup).join('');
   }
 
   /* ── 단계별 소요 기간: 시트 날짜 + 특이사항의 일정확인요청일·심사일 ── */
@@ -1023,8 +1104,10 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
     if(tileRows){
       out.push('## 심사 흐름','','| 단계 | 값 | 기준 | 내역 |','|---|---|---|---|');
       tileRows.flow.forEach(([k,v,u,d,,when])=>out.push(`| ${mdCell(k)} | ${mdCell(v)}${String(v).includes('<small>')?'':' '+u} | ${when==='현재'?'오늘':'선택 기간'} | ${mdCell(d)} |`));
-      out.push('','## 주요 지표','','| 지표 | 값 | 설명 |','|---|---|---|');
-      tileRows.subs.forEach(([k,v,u,d])=>out.push(`| ${mdCell(k)} | ${mdCell(v)}${v==='—'?'':' '+u} | ${mdCell(d)} |`));
+      [...tileRows.groups,...totalsGroups(S.mine)].forEach(([title,rows])=>{
+        out.push('',`## ${title}`,'','| 지표 | 값 | 설명 |','|---|---|---|');
+        rows.forEach(([k,v,u,d])=>out.push(`| ${mdCell(k)} | ${mdCell(v)}${v==='—'?'':' '+u} | ${mdCell(d)} |`));
+      });
       out.push('');
     }
     // 처리기간 분포·누적 완료율(접수일자 → 심사완료일, 선택 기간 완료 건)
@@ -1094,19 +1177,36 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
 
   function load(){
     $('#refresh').disabled=true;$('#read-time').textContent='시트에서 불러오는 중…';
+    const requested=performance.now();
     google.script.run
-      .withSuccessHandler(p=>{$('#refresh').disabled=false;try{prep(p);}catch(e){fail(e);}})
+      .withSuccessHandler(p=>{$('#refresh').disabled=false;try{
+        const received=performance.now();
+        performance.measure('대시보드 시트 응답',{start:requested,end:received});
+        prep(p);
+        performance.measure('대시보드 브라우저 처리',{start:received,end:performance.now()});
+      }catch(e){fail(e);}})
       .withFailureHandler(e=>{$('#refresh').disabled=false;fail(e);})
       .심사일정자료조회();
   }
   function fail(e){$('#error').hidden=false;$('#error').textContent='불러오기 실패: '+(e&&e.message||e);$('#read-time').textContent='불러오기 실패';}
 
+  const dashboardButtons=[...root.querySelectorAll('[data-dashboard]')];
+  dashboardButtons.forEach(button=>button.addEventListener('click',()=>{
+    const showOverview=button.dataset.dashboard==='overview';
+    dashboardButtons.forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+    $('#overview').hidden=!showOverview;
+    $('#totals').hidden=showOverview;
+    $('#period').closest('label').hidden=!showOverview;
+    $('.filters .muted').hidden=!showOverview;
+    if(showOverview)render();
+    else renderTotals();
+  }));
   $('#period').addEventListener('change',e=>{state.period=e.target.value;render();});
   root.querySelectorAll('[data-trend]').forEach(b=>b.addEventListener('click',()=>{state.trend=b.dataset.trend;trend(sets().done);}));
   root.querySelectorAll('[data-heat]').forEach(b=>b.addEventListener('click',()=>{state.heat=b.dataset.heat;heat(sets());}));
   root.querySelectorAll('[data-volview]').forEach(b=>b.addEventListener('click',()=>{state.volView=b.dataset.volview;const S=sets();monthly(S.recv,S.done,S.rev);}));
   root.querySelectorAll('[data-volume]').forEach(b=>b.addEventListener('click',()=>{state.volume=b.dataset.volume;const S=sets();monthly(S.recv,S.done,S.rev);}));
-  $('#owner').addEventListener('change',e=>{state.owner=e.target.value;render();});
+  $('#owner').addEventListener('change',e=>{state.owner=e.target.value;render();if(!$('#totals').hidden)renderTotals();});
   $('#refresh').addEventListener('click',load);
   $('#brief-copy').addEventListener('click',()=>copyText(briefText));
   $('#md-download').addEventListener('click',()=>{
