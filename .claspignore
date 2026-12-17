@@ -11,6 +11,7 @@
 !MailDraftComplete.js
 !Timeline.js
 !BizNoBackfill.js
+!RequestQueue.js
 !ExcelUpload.html
 !MailDraftCC.html
 !MailDraftCompleteCC.html
