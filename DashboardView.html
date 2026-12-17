@@ -50,12 +50,12 @@ body{background:#fcfcfb}
 .tile .v small{font-size:13px;font-weight:400;color:var(--sub);margin-left:2px}
 .tile .d{font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums}
 .ico{display:inline-block;width:9px;height:9px;border-radius:50%}
-.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:12px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(520px,100%),1fr));gap:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
 .card h3{margin:0;font-size:14px;font-weight:600}
 .card .desc{font-size:11px;color:var(--sub);margin:2px 0 6px}
 .legend{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:11px;color:var(--sub);margin-bottom:4px}
-.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
 .card-head .seg+.seg{margin-left:6px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex-shrink:0}
 #db .seg button{border:0;border-radius:0;min-height:26px;padding:2px 10px;font-size:12px;background:var(--card);color:var(--sub)}
@@ -106,7 +106,7 @@ th:first-child,td:first-child{text-align:left}
 th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-select:none}
 .empty{color:var(--sub);padding:28px 0;text-align:center}
 .brief{margin-top:12px}
-.brief-actions{display:flex;gap:6px}
+.brief-actions{display:flex;gap:6px;flex-wrap:wrap}
 #db .brief-actions button{min-height:26px;padding:2px 10px;font-size:12px}
 .brief-head{font-size:15px;font-weight:600;margin:4px 0 10px;line-height:1.5}
 .brief-grid{display:flex;flex-direction:column;gap:6px}
@@ -139,6 +139,48 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
 .brief-note{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
 #brief-ai-out{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px;white-space:pre-line;line-height:1.6}
 #brief-ai-out .muted{display:block;margin-top:6px}
+/* 심사원별 현황: 현재 현황 열 + 처리량 추이 열. 한 표에 다 들어가지 않으면 탭으로 한쪽만 보인다 */
+#table th:first-child,#table td:first-child{position:sticky;left:0;z-index:1}
+#table td:first-child{background:var(--card)}
+#table tr.grp th{cursor:default;text-align:center;font-weight:600;color:var(--ink);background:none;border-bottom:2px solid var(--line);padding:4px 8px}
+#table tr.grp th.g-tp{border-bottom-color:#86c49f}
+#table th.g-tp,#table td.g-tp{background:#f6faf7}
+#table thead th.g-tp{background:#eaf4ee}
+#table tr.grp th.g-tp{background:none}
+#table .g-tp.first{border-left:2px solid #c8e6d4}
+#table th.nosort{cursor:default}
+#table.peer-tabs.v-now .g-tp,#table.peer-tabs.v-tp .g-now{display:none}
+#table.peer-tabs.v-tp table{width:auto}
+#table.peer-tabs.v-tp td,#table.peer-tabs.v-tp th{padding-left:12px;padding-right:12px}
+#table.peer-tabs.v-tp .spark{width:190px;height:auto}
+#table.peer-tabs tr.grp{display:none}
+#db [hidden]{display:none!important}
+.spark{display:block}
+.spark rect.b{shape-rendering:crispEdges}
+.tp-diff{font-weight:600}
+.tp-legend{display:flex;gap:4px 12px;flex-wrap:wrap;font-size:11px;color:var(--sub);margin:0 0 6px}
+.tp-legend span{display:inline-flex;align-items:center;gap:4px}
+@media (max-width:700px){
+  #db{padding:10px 10px 16px}
+  .head h2{font-size:17px}
+  .filters label{min-width:0;flex:1 1 140px}
+  .tiles{gap:10px}
+  .flow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .flow .arrow{display:none}
+  .flow .tile:last-child{grid-column:1/-1}
+  .flow .tile .v{font-size:24px}
+  .flow .tile .v .rate{font-size:20px}
+  #tiles .subs{padding:8px}
+  .subs-grid .tile,#tiles .subs-grid .tile{flex:1 1 130px}
+  .card{padding:10px}
+  .brief-row{flex-wrap:wrap;gap:4px 8px}
+  .brief-row>span:last-child{flex:1 1 100%}
+  .brief-head{font-size:14px}
+  #totals .tile{height:auto;min-height:82px;flex:1 1 130px}
+  #table thead th{white-space:normal;vertical-align:bottom}
+  #table.peer-tabs.v-tp td,#table.peer-tabs.v-tp th{padding-left:6px;padding-right:6px}
+  #table.peer-tabs.v-tp .spark{width:127px}
+}
 #tip{position:fixed;pointer-events:none;background:#1f1f1e;color:#fff;font-size:12px;line-height:1.4;padding:6px 9px;border-radius:6px;z-index:50;max-width:280px;white-space:pre-line}
 </style>
 </head>
@@ -183,7 +225,10 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
       <div id="start"></div></div>
     <div class="card full"><h3>마감 준수 · 통보 현황</h3><div class="desc">막대는 심사원 기준(심사완료일을 마감과 비교) · 통보가 늦거나 빠진 건은 아래 행정 확인 목록에 따로 표시 · 위쪽 "마감 초과" 카드는 진행 중인 건만 셉니다</div>
       <div id="comply"></div></div>
-    <div class="card full"><h3>심사원별 현황</h3><div class="desc">진행·초과·임박·통보 대기는 오늘 기준, 종료(취소·부적합)는 기간 내 접수 건 기준, 심사완료·처리기간·준수율은 선택 기간 기준(심사완료일, 없으면 적합통보일) · 통보 지연은 심사원 실적에 넣지 않음 · 열 제목을 누르면 정렬</div>
+    <div class="card full"><div class="card-head"><h3>심사원별 현황</h3><div class="seg" id="peer-tabs" role="group" aria-label="표 보기" hidden><button type="button" data-peer="now" aria-pressed="true">현재 현황</button><button type="button" data-peer="tp" aria-pressed="false">처리량 추이</button></div></div>
+      <div class="desc" id="now-desc">현재 현황: 진행·초과·임박·통보 대기는 오늘 기준, 종료(취소·부적합)는 기간 내 접수 건 기준, 심사완료·처리기간·준수율은 선택 기간 기준(심사완료일, 없으면 적합통보일) · 통보 지연은 심사원 실적에 넣지 않음 · 열 제목을 누르면 정렬</div>
+      <div class="desc" id="tp-desc"></div>
+      <div class="tp-legend" id="tp-legend"></div>
       <div class="tbl-wrap" id="table"></div></div>
   </div>
   <div class="card full brief"><div class="card-head"><h3>현황 요약</h3><div class="brief-actions"><div class="seg" role="group" aria-label="기준"><button type="button" data-base="today" aria-pressed="true">오늘 기준</button><button type="button" data-base="week" aria-pressed="false">끝난 주 기준</button></div><div class="seg" role="group" aria-label="비교 기간"><button type="button" data-cmp="1" aria-pressed="true">1주</button><button type="button" data-cmp="2" aria-pressed="false">2주</button><button type="button" data-cmp="3" aria-pressed="false">3주</button><button type="button" data-cmp="4" aria-pressed="false">4주</button></div><button type="button" id="brief-fold" aria-expanded="true">접기</button><button type="button" id="brief-copy">요약 복사</button><button type="button" id="brief-ai" hidden>Gemini 분석</button></div></div>
@@ -200,7 +245,7 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
   const $=s=>document.querySelector(s);
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const BASIC=15,MAXWD=45;
-  let payload=null,data=[],state={period:$('#period').value,briefBase:'today',rateOverride:null,stdOverride:null,owner:'',trend:'month',volume:'month',volView:'bar',heat:'week',cmpWeeks:1,sort:{key:'active',dir:-1}};
+  let payload=null,data=[],state={period:$('#period').value,briefBase:'today',rateOverride:null,stdOverride:null,owner:'',trend:'month',volume:'month',volView:'bar',heat:'week',cmpWeeks:1,peer:'now',sort:{key:'active',dir:-1}};
 
   const median=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;};
   const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
@@ -273,13 +318,17 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
   const niceMax=(v,steps=4)=>{if(v<=0)return steps;const raw=v/steps,p=10**Math.floor(Math.log10(raw)),n=[1,2,5,10].find(k=>k*p>=raw)*p;return n*steps;};
   const ticks=(max,steps=4)=>Array.from({length:steps+1},(_,i)=>max/steps*i);
   const tip=$('#tip');
-  document.addEventListener('mousemove',e=>{
+  const showTip=e=>{
     const t=e.target.closest&&e.target.closest('[data-tip]');
     if(!t){tip.hidden=true;return;}
     tip.textContent=t.getAttribute('data-tip');tip.hidden=false;
-    const x=Math.min(e.clientX+12,window.innerWidth-tip.offsetWidth-8),y=e.clientY+14+tip.offsetHeight>window.innerHeight?e.clientY-tip.offsetHeight-10:e.clientY+14;
+    const x=Math.max(8,Math.min(e.clientX+12,window.innerWidth-tip.offsetWidth-8)),y=e.clientY+14+tip.offsetHeight>window.innerHeight?e.clientY-tip.offsetHeight-10:e.clientY+14;
     tip.style.left=x+'px';tip.style.top=y+'px';
-  });
+  };
+  document.addEventListener('mousemove',showTip);
+  // 터치 화면에는 마우스 올리기가 없으므로 누르면 보이고, 다른 곳을 누르거나 스크롤하면 닫는다
+  document.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')showTip(e);},{passive:true});
+  document.addEventListener('scroll',()=>{tip.hidden=true;},{passive:true,capture:true});
 
   /* ── 처리기간 분포 (히스토그램) ── */
   function hist(done){
@@ -648,21 +697,89 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
       return {name:n,active:act.length,supp:act.filter(r=>r.status==='보완').length,late:act.filter(r=>r.late).length,soon:act.filter(r=>r.soon).length,
         pend:mine.filter(r=>r.pend).length,end:mine.filter(r=>r.cancel&&inPeriod(r.received)).length,done:dn.length,in15,ok:pct(in15,dn.length),med:median(v),avg:avg(v)};
     });
+    // 처리량 추이 열(기간 필터와 무관, 최근 12주): 같은 행에 붙여 현재 숫자와 나란히 본다
+    const TP=throughput(S);
+    rows.forEach(r=>{Object.assign(r,TP.of(r.name));r.tpDiff=r.tpRecent-r.tpPrev;});
     const {key,dir}=state.sort;
     rows.sort((a,b)=>key==='name'?dir*a.name.localeCompare(b.name,'ko'):dir*((a[key]??-1)-(b[key]??-1))||a.name.localeCompare(b.name,'ko'));
     const cols=[['name','심사원'],['active','진행 중'],['supp','보완'],['late','마감 초과'],['soon','임박(≤3WD)'],['pend','통보 대기'],['end','종료'],['done','심사완료'],['in15','15WD 내 처리'],['ok','15WD 내 처리(%)'],['med','처리 중앙값(WD)'],['avg','처리 평균(WD)']];
+    const sd=d=>`${+d.slice(5,7)}/${+d.slice(8,10)}`,rng=w=>`${sd(w.a)}~${sd(w.b)}`;
+    const tpCols=[['tpSpark',`주별 심사완료 (${TP_WEEKS}주 + 이번 주)`,''],['tpPrev','직전 4주',`${rng(TP.prev)} · 영업일 ${TP.prev.wd}일`],['tpRecent','최근 4주',`${rng(TP.recent)} · 영업일 ${TP.recent.wd}일`],['tpDiff','증감','최근 4주 − 직전 4주 (건)'],['tpNow','이번 주',`${sd(TP.now.a)}~ · 영업일 ${TP.now.wdAll}일 중 ${TP.now.wd}일 지남 (진행 중)`]];
     const sum=k=>rows.reduce((s,r)=>s+r[k],0),all=S.done.map(r=>r.elapsedWD),okAll=n1(pct(sum('in15'),sum('done')));
     const red=v=>v?' style="color:var(--crit);font-weight:600"':'';
+    const diffTxt=v=>v>0?`▲${v}`:v<0?`▼${-v}`:'0';
+    // 합계 행: 주마다 심사원 합계. 막대 눈금은 합계 행만 따로(심사원 행끼리는 같은 눈금).
+    const totC=TP.weeks.map((_,i)=>rows.reduce((t,r)=>t+r.c[i],0)),totL=TP.weeks.map((_,i)=>rows.flatMap(r=>r.list[i]));
+    const tot={tpPrev:sum('tpPrev'),tpRecent:sum('tpRecent'),tpNow:sum('tpNow')};tot.tpDiff=tot.tpRecent-tot.tpPrev;
+    const maxC=Math.max(1,...rows.flatMap(r=>r.c));
+    const tpCells=(r,c,list,max,label)=>`<td class="g-tp first">${spark(TP.weeks,c,list,max,label)}</td><td class="g-tp">${r.tpPrev}</td><td class="g-tp">${r.tpRecent}</td><td class="g-tp tp-diff">${diffTxt(r.tpDiff)}</td><td class="g-tp">${r.tpNow}</td>`;
+    const tpMd=['',`### 처리량 추이 (심사완료 건수)`,'',`기간 필터와 무관 · 직전 4주 ${rng(TP.prev)}(영업일 ${TP.prev.wd}일) · 최근 4주 ${rng(TP.recent)}(영업일 ${TP.recent.wd}일) · 이번 주 ${sd(TP.now.a)}~(진행 중, 영업일 ${TP.now.wdAll}일 중 ${TP.now.wd}일) · 심사완료일(없으면 적합통보일) 기준, 종료 제외`,'',
+      `| 심사원 | 직전 4주 | 최근 4주 | 증감 | 이번 주 | 주별 (${sd(TP.weeks[0])}주 → 이번 주) |`,'|---|---:|---:|---:|---:|---|',
+      ...rows.map(r=>`| ${mdCell(r.name)} | ${r.tpPrev} | ${r.tpRecent} | ${diffTxt(r.tpDiff)} | ${r.tpNow} | ${r.c.join(' · ')} |`),
+      `| 합계 | ${tot.tpPrev} | ${tot.tpRecent} | ${diffTxt(tot.tpDiff)} | ${tot.tpNow} | ${totC.join(' · ')} |`];
     mdSec.table=['## 심사원별 현황','','진행·초과·임박·통보 대기는 오늘 기준, 종료는 기간 내 접수, 심사완료·처리기간·준수율은 선택 기간 기준','',
       `| ${cols.map(c=>c[1]).join(' | ')} |`,`|---|${cols.slice(1).map(()=>'---:').join('|')}|`,
       ...rows.map(r=>`| ${mdCell(r.name)} | ${r.active} | ${r.supp} | ${r.late} | ${r.soon} | ${r.pend} | ${r.end} | ${r.done} | ${r.in15} | ${n1(r.ok)} | ${n1(r.med)} | ${n1(r.avg)} |`),
-      `| 합계 | ${sum('active')} | ${sum('supp')} | ${sum('late')} | ${sum('soon')} | ${sum('pend')} | ${sum('end')} | ${sum('done')} | ${sum('in15')} | ${okAll} | ${n1(median(all))} | ${n1(avg(all))} |`,''];
-    $('#table').innerHTML=`<table><thead><tr>${cols.map(([k,l])=>`<th data-k="${k}">${l}${key===k?(dir>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>`
-      +rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.active}</td><td>${r.supp}</td><td${red(r.late)}>${r.late}</td><td>${r.soon}</td><td${red(r.pend)}>${r.pend}</td><td>${r.end}</td><td>${r.done}</td><td>${r.in15}</td><td>${n1(r.ok)}</td><td>${n1(r.med)}</td><td>${n1(r.avg)}</td></tr>`).join('')
-      +`<tr style="font-weight:600"><td>합계</td><td>${sum('active')}</td><td>${sum('supp')}</td><td>${sum('late')}</td><td>${sum('soon')}</td><td>${sum('pend')}</td><td>${sum('end')}</td><td>${sum('done')}</td><td>${sum('in15')}</td><td>${okAll}</td><td>${n1(median(all))}</td><td>${n1(avg(all))}</td></tr></tbody></table>`;
-    $('#table').querySelectorAll('th').forEach(th=>th.addEventListener('click',()=>{
+      `| 합계 | ${sum('active')} | ${sum('supp')} | ${sum('late')} | ${sum('soon')} | ${sum('pend')} | ${sum('end')} | ${sum('done')} | ${sum('in15')} | ${okAll} | ${n1(median(all))} | ${n1(avg(all))} |`,...tpMd,''];
+    const arrow=k=>key===k?(dir>0?' ▲':' ▼'):'';
+    const wrap=$('#table');
+    wrap.innerHTML=`<table><thead><tr class="grp"><th></th><th class="g-now" colspan="${cols.length-1}">현재 현황</th><th class="g-tp" colspan="${tpCols.length}">처리량 추이 · 심사완료 건수</th></tr>`
+      +`<tr>${cols.map(([k,l])=>`<th class="${k==='name'?'':'g-now'}" data-k="${k}">${l}${arrow(k)}</th>`).join('')}`
+      +tpCols.map(([k,l,t],i)=>k==='tpSpark'?`<th class="g-tp first nosort" title="${esc(t)}">${l}</th>`:`<th class="g-tp" data-k="${k}" title="${esc(t)}">${l}${arrow(k)}</th>`).join('')+`</tr></thead><tbody>`
+      +rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="g-now">${r.active}</td><td class="g-now">${r.supp}</td><td class="g-now"${red(r.late)}>${r.late}</td><td class="g-now">${r.soon}</td><td class="g-now"${red(r.pend)}>${r.pend}</td><td class="g-now">${r.end}</td><td class="g-now">${r.done}</td><td class="g-now">${r.in15}</td><td class="g-now">${n1(r.ok)}</td><td class="g-now">${n1(r.med)}</td><td class="g-now">${n1(r.avg)}</td>${tpCells(r,r.c,r.list,maxC,r.name)}</tr>`).join('')
+      +`<tr style="font-weight:600"><td>합계</td><td class="g-now">${sum('active')}</td><td class="g-now">${sum('supp')}</td><td class="g-now">${sum('late')}</td><td class="g-now">${sum('soon')}</td><td class="g-now">${sum('pend')}</td><td class="g-now">${sum('end')}</td><td class="g-now">${sum('done')}</td><td class="g-now">${sum('in15')}</td><td class="g-now">${okAll}</td><td class="g-now">${n1(median(all))}</td><td class="g-now">${n1(avg(all))}</td>${tpCells(tot,totC,totL,Math.max(1,...totC),'합계')}</tr></tbody></table>`;
+    wrap.querySelectorAll('th[data-k]').forEach(th=>th.addEventListener('click',()=>{
       const k=th.dataset.k;state.sort=state.sort.key===k?{key:k,dir:-state.sort.dir}:{key:k,dir:k==='name'?1:-1};render();
     }));
+    const wdNote=TP.prev.wd!==TP.recent.wd?` · 두 4주의 영업일 수가 달라(${TP.prev.wd}일 / ${TP.recent.wd}일) 건수 차이를 볼 때 감안`:'';
+    $('#tp-desc').textContent=`처리량 추이: 심사완료일(없으면 적합통보일) 기준 주(월요일 시작)별 심사완료 건수, 종료(취소·부적합) 제외 · 위 기간 필터와 관계없이 최근 ${TP_WEEKS}주 고정, 담당 심사원 필터는 적용`
+      +` · 최근 4주 ${rng(TP.recent)}, 직전 4주 ${rng(TP.prev)}${wdNote} · 이번 주는 진행 중(영업일 ${TP.now.wdAll}일 중 ${TP.now.wd}일 지남) · 막대 높이는 심사원 행끼리 같은 눈금(합계 행만 따로) · 막대에 마우스를 올리면(휴대폰은 누르면) 해당 건 목록`;
+    const sw=(c,extra)=>`<i class="sw" style="background:${c}${extra||''}"></i>`;
+    $('#tp-legend').innerHTML=`<span>${sw(TP_COLOR.r)}최근 4주</span><span>${sw(TP_COLOR.p)}직전 4주</span><span>${sw(TP_COLOR.o)}그 이전</span><span><i class="sw" style="background:#fff;border:1px dashed ${TP_COLOR.r}"></i>이번 주(진행 중)</span>`;
+    // 한 표에 다 들어가면 두 묶음을 나란히, 넘치면 탭으로 한쪽만 보인다
+    wrap.classList.remove('peer-tabs','v-now','v-tp');
+    const tabs=wrap.querySelector('table').scrollWidth>wrap.clientWidth+1;
+    $('#peer-tabs').hidden=!tabs;
+    if(tabs)wrap.classList.add('peer-tabs','v-'+state.peer);
+    root.querySelectorAll('[data-peer]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.peer===state.peer)));
+    $('#now-desc').hidden=tabs&&state.peer==='tp';
+    $('#tp-desc').hidden=$('#tp-legend').hidden=tabs&&state.peer==='now';
+  }
+
+  /* ── 심사원별 처리량 추이: 심사완료(없으면 적합통보) 건수를 주(월요일 시작)별로. 기간 필터와 무관하게 끝난 12주 + 이번 주 ── */
+  const TP_WEEKS=12,TP_COLOR={r:'#449664',p:'#9fcfb2',o:'#cfcec8'};
+  function throughput(S){
+    const DAY=86400000,t0=d=>Date.parse(d+'T00:00:00Z'),iso=t=>new Date(t).toISOString().slice(0,10);
+    const T=payload.today,hol=new Set(payload.holidays||[]);
+    const monOf=d=>iso(t0(d)-((new Date(t0(d)).getUTCDay()+6)%7)*DAY);
+    const thisMon=monOf(T),end=k=>iso(t0(k)+6*DAY);
+    // weeks[0..11] = 끝난 12주, weeks[12] = 이번 주(진행 중)
+    const weeks=Array.from({length:TP_WEEKS+1},(_,i)=>iso(t0(thisMon)-(TP_WEEKS-i)*7*DAY));
+    const wdIn=(a,b)=>{let n=0;for(let t=t0(a);t<=t0(b);t+=DAY){const d=iso(t),w=new Date(t).getUTCDay();if(w>0&&w<6&&!hol.has(d))n++;}return n;};
+    const who=r=>r.reviewer||'미배정';
+    const cell={};
+    S.mine.forEach(r=>{if(r.cancel||!r.fin||r.fin<weeks[0]||r.fin>T)return;const k=who(r)+'|'+monOf(r.fin);(cell[k]=cell[k]||[]).push(r);});
+    const win=(i,j)=>({a:weeks[i],b:end(weeks[j-1]),wd:wdIn(weeks[i],end(weeks[j-1]))});
+    const of=nm=>{
+      const list=weeks.map(k=>cell[nm+'|'+k]||[]),c=list.map(x=>x.length),sum=(i,j)=>c.slice(i,j).reduce((t,v)=>t+v,0);
+      return {list,c,tpPrev:sum(TP_WEEKS-8,TP_WEEKS-4),tpRecent:sum(TP_WEEKS-4,TP_WEEKS),tpNow:c[TP_WEEKS]};
+    };
+    return {weeks,of,recent:win(TP_WEEKS-4,TP_WEEKS),prev:win(TP_WEEKS-8,TP_WEEKS-4),now:{a:thisMon,wd:wdIn(thisMon,T),wdAll:wdIn(thisMon,end(thisMon))}};
+  }
+  /* 주별 막대(스파크라인): 최근 4주 진한 초록, 직전 4주 연한 초록, 그 이전 회색, 이번 주는 흐리게 */
+  function spark(weeks,c,list,max,label){
+    const bw=7,gap=3,h=26,w=c.length*(bw+gap)-gap,last=c.length-1;
+    const sd=d=>`${+d.slice(5,7)}/${+d.slice(8,10)}`,end=k=>new Date(Date.parse(k+'T00:00:00Z')+6*86400000).toISOString().slice(0,10);
+    let s='';
+    c.forEach((v,i)=>{
+      const x=i*(bw+gap),open=i===last,color=open||i>=last-4?TP_COLOR.r:i>=last-8?TP_COLOR.p:TP_COLOR.o;
+      const bh=v?Math.max(2,v/max*(h-2)):1;
+      s+=open&&v?`<rect x="${x+.5}" y="${h-bh+.5}" width="${bw-1}" height="${bh-1}" fill="#fff" stroke="${color}" stroke-dasharray="2 1.5"/>`
+        :`<rect class="b" x="${x}" y="${h-bh}" width="${bw}" height="${bh}" fill="${v?color:'#e4e3de'}"/>`;
+      const names=list[i].slice(0,8).map(r=>`· ${r.company}`).join('\n')+(list[i].length>8?`\n… 외 ${list[i].length-8}건`:'');
+      s+=`<rect class="hit" x="${x-gap/2}" y="0" width="${bw+gap}" height="${h}" data-tip="${esc(`${label} · ${sd(weeks[i])}~${open?'(이번 주, 진행 중)':sd(end(weeks[i]))}\n심사완료 ${v}건${names?'\n'+names:''}`)}"/>`;
+    });
+    return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)} 주별 심사완료">${s}</svg>`;
   }
 
   /* ── 심사원별 배정·완료 히트맵: 월별 / 주차별 / 일별(평일만, 주말 발생은 다음 월요일) ── */
@@ -1203,6 +1320,7 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
   }));
   $('#period').addEventListener('change',e=>{state.period=e.target.value;render();});
   root.querySelectorAll('[data-trend]').forEach(b=>b.addEventListener('click',()=>{state.trend=b.dataset.trend;trend(sets().done);}));
+  root.querySelectorAll('[data-peer]').forEach(b=>b.addEventListener('click',()=>{state.peer=b.dataset.peer;table(sets());}));
   root.querySelectorAll('[data-heat]').forEach(b=>b.addEventListener('click',()=>{state.heat=b.dataset.heat;heat(sets());}));
   root.querySelectorAll('[data-volview]').forEach(b=>b.addEventListener('click',()=>{state.volView=b.dataset.volview;const S=sets();monthly(S.recv,S.done,S.rev);}));
   root.querySelectorAll('[data-volume]').forEach(b=>b.addEventListener('click',()=>{state.volume=b.dataset.volume;const S=sets();monthly(S.recv,S.done,S.rev);}));
