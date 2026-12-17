@@ -15,6 +15,7 @@
  *   - Schedule.js           — 일정관리 동기화 + 공휴일·마감예정일 수식
  *   - ReviewerAssignment.js — 심사원 배정 + Google Chat 알림
  *   - ReportGenerator.js    — 기술심사보고서(Google Docs) 생성
+ *   - RequestQueue.js       — 요청함(근무시간 밖 신청서 갱신·보고서 생성)
  *
  *  [사용 방법]
  *  1. Google Sheets 새 파일 생성
@@ -537,6 +538,8 @@ function onOpen() {
       .addSeparator()
       .addSubMenu(
         ui.createMenu('🗄️ 자주 안 쓰는 기능 (사용빈도 낮음)')
+          .addItem('🌙 요청함 준비 (탭 만들기·보호)', '요청함준비')
+          .addItem('▶️ 요청함 지금 처리', '요청함지금처리')
           .addItem('➕ 누락 컬럼 오른쪽 끝 추가', '안전컬럼갱신')
           .addItem('🪪 사업자번호·법인등록번호 일괄 복구 (원본 엑셀)', '사업자번호법인번호일괄복구')
           .addItem('🔗 일정관리 참조수식 복구', '일정관리참조수식복구')
@@ -575,8 +578,13 @@ function _조회권한여부() {
  */
 function _관리자여부() {
   let 이메일 = '';
-  try { 이메일 = (Session.getActiveUser().getEmail() || '').toLowerCase(); } catch (e) {}
+  try { 이메일 = Session.getActiveUser().getEmail() || ''; } catch (e) {}
+  return _관리자이메일여부_(이메일);
+}
 
+/** 이메일로 관리자 판정. 예약 실행(요청함)처럼 접속자가 없는 실행에서도 쓴다. */
+function _관리자이메일여부_(이메일) {
+  이메일 = String(이메일 || '').toLowerCase();
   const 목록 = (CONFIG.관리자이메일 || []).map(e => String(e).toLowerCase().trim()).filter(Boolean);
 
   // 관리자 목록이 지정돼 있으면 그 목록으로 판정
