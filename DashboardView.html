@@ -697,26 +697,26 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
       return {name:n,active:act.length,supp:act.filter(r=>r.status==='보완').length,late:act.filter(r=>r.late).length,soon:act.filter(r=>r.soon).length,
         pend:mine.filter(r=>r.pend).length,end:mine.filter(r=>r.cancel&&inPeriod(r.received)).length,done:dn.length,in15,ok:pct(in15,dn.length),med:median(v),avg:avg(v)};
     });
-    // 처리량 추이 열(기간 필터와 무관, 최근 12주): 같은 행에 붙여 현재 숫자와 나란히 본다
+    // 처리량 추이 열(기간 필터와 무관, 5영업일 구간 12개): 같은 행에 붙여 현재 숫자와 나란히 본다
     const TP=throughput(S);
     rows.forEach(r=>{Object.assign(r,TP.of(r.name));r.tpDiff=r.tpRecent-r.tpPrev;});
     const {key,dir}=state.sort;
     rows.sort((a,b)=>key==='name'?dir*a.name.localeCompare(b.name,'ko'):dir*((a[key]??-1)-(b[key]??-1))||a.name.localeCompare(b.name,'ko'));
     const cols=[['name','심사원'],['active','진행 중'],['supp','보완'],['late','마감 초과'],['soon','임박(≤3WD)'],['pend','통보 대기'],['end','종료'],['done','심사완료'],['in15','15WD 내 처리'],['ok','15WD 내 처리(%)'],['med','처리 중앙값(WD)'],['avg','처리 평균(WD)']];
     const sd=d=>`${+d.slice(5,7)}/${+d.slice(8,10)}`,rng=w=>`${sd(w.a)}~${sd(w.b)}`;
-    const tpCols=[['tpSpark',`주별 심사완료 (${TP_WEEKS}주 + 이번 주)`,''],['tpPrev','직전 4주',`${rng(TP.prev)} · 영업일 ${TP.prev.wd}일`],['tpRecent','최근 4주',`${rng(TP.recent)} · 영업일 ${TP.recent.wd}일`],['tpDiff','증감','최근 4주 − 직전 4주 (건)'],['tpNow','이번 주',`${sd(TP.now.a)}~ · 영업일 ${TP.now.wdAll}일 중 ${TP.now.wd}일 지남 (진행 중)`]];
+    const tpCols=[['tpSpark',`5영업일 구간별 심사완료 (최근 ${TP_N}구간)`,''],['tpPrev','직전 5영업일',rng(TP.prev)],['tpRecent','최근 5영업일',`${rng(TP.recent)} · 오늘 포함`],['tpDiff','증감','최근 5영업일 − 직전 5영업일 (건)']];
     const sum=k=>rows.reduce((s,r)=>s+r[k],0),all=S.done.map(r=>r.elapsedWD),okAll=n1(pct(sum('in15'),sum('done')));
     const red=v=>v?' style="color:var(--crit);font-weight:600"':'';
     const diffTxt=v=>v>0?`▲${v}`:v<0?`▼${-v}`:'0';
     // 합계 행: 주마다 심사원 합계. 막대 눈금은 합계 행만 따로(심사원 행끼리는 같은 눈금).
-    const totC=TP.weeks.map((_,i)=>rows.reduce((t,r)=>t+r.c[i],0)),totL=TP.weeks.map((_,i)=>rows.flatMap(r=>r.list[i]));
-    const tot={tpPrev:sum('tpPrev'),tpRecent:sum('tpRecent'),tpNow:sum('tpNow')};tot.tpDiff=tot.tpRecent-tot.tpPrev;
+    const totC=TP.blocks.map((_,i)=>rows.reduce((t,r)=>t+r.c[i],0)),totL=TP.blocks.map((_,i)=>rows.flatMap(r=>r.list[i]));
+    const tot={tpPrev:sum('tpPrev'),tpRecent:sum('tpRecent')};tot.tpDiff=tot.tpRecent-tot.tpPrev;
     const maxC=Math.max(1,...rows.flatMap(r=>r.c));
-    const tpCells=(r,c,list,max,label)=>`<td class="g-tp first">${spark(TP.weeks,c,list,max,label)}</td><td class="g-tp">${r.tpPrev}</td><td class="g-tp">${r.tpRecent}</td><td class="g-tp tp-diff">${diffTxt(r.tpDiff)}</td><td class="g-tp">${r.tpNow}</td>`;
-    const tpMd=['',`### 처리량 추이 (심사완료 건수)`,'',`기간 필터와 무관 · 직전 4주 ${rng(TP.prev)}(영업일 ${TP.prev.wd}일) · 최근 4주 ${rng(TP.recent)}(영업일 ${TP.recent.wd}일) · 이번 주 ${sd(TP.now.a)}~(진행 중, 영업일 ${TP.now.wdAll}일 중 ${TP.now.wd}일) · 심사완료일(없으면 적합통보일) 기준, 종료 제외`,'',
-      `| 심사원 | 직전 4주 | 최근 4주 | 증감 | 이번 주 | 주별 (${sd(TP.weeks[0])}주 → 이번 주) |`,'|---|---:|---:|---:|---:|---|',
-      ...rows.map(r=>`| ${mdCell(r.name)} | ${r.tpPrev} | ${r.tpRecent} | ${diffTxt(r.tpDiff)} | ${r.tpNow} | ${r.c.join(' · ')} |`),
-      `| 합계 | ${tot.tpPrev} | ${tot.tpRecent} | ${diffTxt(tot.tpDiff)} | ${tot.tpNow} | ${totC.join(' · ')} |`];
+    const tpCells=(r,c,list,max,label)=>`<td class="g-tp first">${spark(TP.blocks,c,list,max,label)}</td><td class="g-tp">${r.tpPrev}</td><td class="g-tp">${r.tpRecent}</td><td class="g-tp tp-diff">${diffTxt(r.tpDiff)}</td>`;
+    const tpMd=['',`### 처리량 추이 (심사완료 건수)`,'',`기간 필터와 무관 · 5영업일(한 주 분량) 구간, 오늘 포함(매일 한 영업일씩 이동, 현황 요약의 오늘 기준과 같은 구간) · 직전 5영업일 ${rng(TP.prev)} · 최근 5영업일 ${rng(TP.recent)} · 심사완료일(없으면 적합통보일) 기준, 종료 제외, 주말·공휴일 완료는 그 앞 영업일 구간`,'',
+      `| 심사원 | 직전 5영업일 | 최근 5영업일 | 증감 | 5영업일 구간별 (${rng(TP.blocks[0])} → ${rng(TP.recent)}) |`,'|---|---:|---:|---:|---|',
+      ...rows.map(r=>`| ${mdCell(r.name)} | ${r.tpPrev} | ${r.tpRecent} | ${diffTxt(r.tpDiff)} | ${r.c.join(' · ')} |`),
+      `| 합계 | ${tot.tpPrev} | ${tot.tpRecent} | ${diffTxt(tot.tpDiff)} | ${totC.join(' · ')} |`];
     mdSec.table=['## 심사원별 현황','','진행·초과·임박·통보 대기는 오늘 기준, 종료는 기간 내 접수, 심사완료·처리기간·준수율은 선택 기간 기준','',
       `| ${cols.map(c=>c[1]).join(' | ')} |`,`|---|${cols.slice(1).map(()=>'---:').join('|')}|`,
       ...rows.map(r=>`| ${mdCell(r.name)} | ${r.active} | ${r.supp} | ${r.late} | ${r.soon} | ${r.pend} | ${r.end} | ${r.done} | ${r.in15} | ${n1(r.ok)} | ${n1(r.med)} | ${n1(r.avg)} |`),
@@ -731,11 +731,10 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
     wrap.querySelectorAll('th[data-k]').forEach(th=>th.addEventListener('click',()=>{
       const k=th.dataset.k;state.sort=state.sort.key===k?{key:k,dir:-state.sort.dir}:{key:k,dir:k==='name'?1:-1};render();
     }));
-    const wdNote=TP.prev.wd!==TP.recent.wd?` · 두 4주의 영업일 수가 달라(${TP.prev.wd}일 / ${TP.recent.wd}일) 건수 차이를 볼 때 감안`:'';
-    $('#tp-desc').textContent=`처리량 추이: 심사완료일(없으면 적합통보일) 기준 주(월요일 시작)별 심사완료 건수, 종료(취소·부적합) 제외 · 위 기간 필터와 관계없이 최근 ${TP_WEEKS}주 고정, 담당 심사원 필터는 적용`
-      +` · 최근 4주 ${rng(TP.recent)}, 직전 4주 ${rng(TP.prev)}${wdNote} · 이번 주는 진행 중(영업일 ${TP.now.wdAll}일 중 ${TP.now.wd}일 지남) · 막대 높이는 심사원 행끼리 같은 눈금(합계 행만 따로) · 막대에 마우스를 올리면(휴대폰은 누르면) 해당 건 목록`;
+    $('#tp-desc').textContent=`처리량 추이: 심사완료일(없으면 적합통보일) 기준 5영업일(한 주 분량) 구간별 심사완료 건수, 종료(취소·부적합) 제외 · 오늘 포함 5영업일부터 거꾸로 5영업일씩 끊어 매일 한 영업일씩 이동(현황 요약의 오늘 기준과 같은 구간, 오늘 숫자는 하루 동안 늘어날 수 있음) · 주말·공휴일에 완료된 건은 그 앞 영업일 구간에 포함`
+      +` · 위 기간 필터와 관계없이 최근 ${TP_N}구간(${TP_N*5}영업일) 고정, 담당 심사원 필터는 적용 · 최근 5영업일 ${rng(TP.recent)}, 직전 5영업일 ${rng(TP.prev)} · 막대 높이는 심사원 행끼리 같은 눈금(합계 행만 따로) · 막대에 마우스를 올리면(휴대폰은 누르면) 해당 건 목록`;
     const sw=(c,extra)=>`<i class="sw" style="background:${c}${extra||''}"></i>`;
-    $('#tp-legend').innerHTML=`<span>${sw(TP_COLOR.r)}최근 4주</span><span>${sw(TP_COLOR.p)}직전 4주</span><span>${sw(TP_COLOR.o)}그 이전</span><span><i class="sw" style="background:#fff;border:1px dashed ${TP_COLOR.r}"></i>이번 주(진행 중)</span>`;
+    $('#tp-legend').innerHTML=`<span>${sw(TP_COLOR.r)}최근 5영업일</span><span>${sw(TP_COLOR.p)}직전 5영업일</span><span>${sw(TP_COLOR.o)}그 이전</span>`;
     // 한 표에 다 들어가면 두 묶음을 나란히, 넘치면 탭으로 한쪽만 보인다
     wrap.classList.remove('peer-tabs','v-now','v-tp');
     const tabs=wrap.querySelector('table').scrollWidth>wrap.clientWidth+1;
@@ -746,40 +745,39 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
     $('#tp-desc').hidden=$('#tp-legend').hidden=tabs&&state.peer==='now';
   }
 
-  /* ── 심사원별 처리량 추이: 심사완료(없으면 적합통보) 건수를 주(월요일 시작)별로. 기간 필터와 무관하게 끝난 12주 + 이번 주 ── */
-  const TP_WEEKS=12,TP_COLOR={r:'#449664',p:'#9fcfb2',o:'#cfcec8'};
+  /* ── 심사원별 처리량 추이: 심사완료(없으면 적합통보) 건수를 5영업일(한 주 분량) 구간별로.
+        현황 요약의 '오늘 기준'과 같은 구간: 오늘 포함 5영업일, 그 앞으로 5영업일씩 → 매일 한 영업일씩 이동.
+        주말·공휴일은 그 앞 영업일 구간에 붙는다. 기간 필터와 무관하게 최근 12구간(60영업일) ── */
+  const TP_N=12,TP_COLOR={r:'#449664',p:'#9fcfb2',o:'#cfcec8'};
   function throughput(S){
     const DAY=86400000,t0=d=>Date.parse(d+'T00:00:00Z'),iso=t=>new Date(t).toISOString().slice(0,10);
     const T=payload.today,hol=new Set(payload.holidays||[]);
-    const monOf=d=>iso(t0(d)-((new Date(t0(d)).getUTCDay()+6)%7)*DAY);
-    const thisMon=monOf(T),end=k=>iso(t0(k)+6*DAY);
-    // weeks[0..11] = 끝난 12주, weeks[12] = 이번 주(진행 중)
-    const weeks=Array.from({length:TP_WEEKS+1},(_,i)=>iso(t0(thisMon)-(TP_WEEKS-i)*7*DAY));
-    const wdIn=(a,b)=>{let n=0;for(let t=t0(a);t<=t0(b);t+=DAY){const d=iso(t),w=new Date(t).getUTCDay();if(w>0&&w<6&&!hol.has(d))n++;}return n;};
-    const who=r=>r.reviewer||'미배정';
-    const cell={};
-    S.mine.forEach(r=>{if(r.cancel||!r.fin||r.fin<weeks[0]||r.fin>T)return;const k=who(r)+'|'+monOf(r.fin);(cell[k]=cell[k]||[]).push(r);});
-    const win=(i,j)=>({a:weeks[i],b:end(weeks[j-1]),wd:wdIn(weeks[i],end(weeks[j-1]))});
-    const of=nm=>{
-      const list=weeks.map(k=>cell[nm+'|'+k]||[]),c=list.map(x=>x.length),sum=(i,j)=>c.slice(i,j).reduce((t,v)=>t+v,0);
-      return {list,c,tpPrev:sum(TP_WEEKS-8,TP_WEEKS-4),tpRecent:sum(TP_WEEKS-4,TP_WEEKS),tpNow:c[TP_WEEKS]};
-    };
-    return {weeks,of,recent:win(TP_WEEKS-4,TP_WEEKS),prev:win(TP_WEEKS-8,TP_WEEKS-4),now:{a:thisMon,wd:wdIn(thisMon,T),wdAll:wdIn(thisMon,end(thisMon))}};
+    const isWD=t=>{const w=new Date(t).getUTCDay();return w>0&&w<6&&!hol.has(iso(t));};
+    // b부터 거꾸로 세어 5번째 영업일(b가 영업일이면 b가 1번째) — 현황 요약 winAt과 같은 규칙
+    const start5=b=>{let t=t0(b),c=0;for(;;t-=DAY)if(isWD(t)&&++c===5)return iso(t);};
+    // blocks[0..TP_N-1] = 오래된 구간부터, 각 [a, b] (양끝 포함, 구간끼리 빈틈 없이 이어진다)
+    const blocks=[];for(let b=T,k=0;k<TP_N;k++){const a=start5(b);blocks.unshift({a,b});b=iso(t0(a)-DAY);}
+    const who=r=>r.reviewer||'미배정',cell={};
+    S.mine.forEach(r=>{
+      if(r.cancel||!r.fin||r.fin<blocks[0].a||r.fin>T)return;
+      const i=blocks.findIndex(x=>r.fin>=x.a&&r.fin<=x.b),k=who(r)+'|'+i;(cell[k]=cell[k]||[]).push(r);
+    });
+    const of=nm=>{const list=blocks.map((_,i)=>cell[nm+'|'+i]||[]),c=list.map(x=>x.length);return {list,c,tpPrev:c[TP_N-2],tpRecent:c[TP_N-1]};};
+    return {blocks,of,recent:blocks[TP_N-1],prev:blocks[TP_N-2]};
   }
-  /* 주별 막대(스파크라인): 최근 4주 진한 초록, 직전 4주 연한 초록, 그 이전 회색, 이번 주는 흐리게 */
-  function spark(weeks,c,list,max,label){
+  /* 구간별 막대(스파크라인): 최근 5영업일 진한 초록, 직전 5영업일 연한 초록, 그 이전 회색 */
+  function spark(blocks,c,list,max,label){
     const bw=7,gap=3,h=26,w=c.length*(bw+gap)-gap,last=c.length-1;
-    const sd=d=>`${+d.slice(5,7)}/${+d.slice(8,10)}`,end=k=>new Date(Date.parse(k+'T00:00:00Z')+6*86400000).toISOString().slice(0,10);
+    const sd=d=>`${+d.slice(5,7)}/${+d.slice(8,10)}`;
     let s='';
     c.forEach((v,i)=>{
-      const x=i*(bw+gap),open=i===last,color=open||i>=last-4?TP_COLOR.r:i>=last-8?TP_COLOR.p:TP_COLOR.o;
+      const x=i*(bw+gap),color=i===last?TP_COLOR.r:i===last-1?TP_COLOR.p:TP_COLOR.o;
       const bh=v?Math.max(2,v/max*(h-2)):1;
-      s+=open&&v?`<rect x="${x+.5}" y="${h-bh+.5}" width="${bw-1}" height="${bh-1}" fill="#fff" stroke="${color}" stroke-dasharray="2 1.5"/>`
-        :`<rect class="b" x="${x}" y="${h-bh}" width="${bw}" height="${bh}" fill="${v?color:'#e4e3de'}"/>`;
+      s+=`<rect class="b" x="${x}" y="${h-bh}" width="${bw}" height="${bh}" fill="${v?color:'#e4e3de'}"/>`;
       const names=list[i].slice(0,8).map(r=>`· ${r.company}`).join('\n')+(list[i].length>8?`\n… 외 ${list[i].length-8}건`:'');
-      s+=`<rect class="hit" x="${x-gap/2}" y="0" width="${bw+gap}" height="${h}" data-tip="${esc(`${label} · ${sd(weeks[i])}~${open?'(이번 주, 진행 중)':sd(end(weeks[i]))}\n심사완료 ${v}건${names?'\n'+names:''}`)}"/>`;
+      s+=`<rect class="hit" x="${x-gap/2}" y="0" width="${bw+gap}" height="${h}" data-tip="${esc(`${label} · ${sd(blocks[i].a)}~${sd(blocks[i].b)} (5영업일)\n심사완료 ${v}건${names?'\n'+names:''}`)}"/>`;
     });
-    return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)} 주별 심사완료">${s}</svg>`;
+    return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)} 5영업일 구간별 심사완료">${s}</svg>`;
   }
 
   /* ── 심사원별 배정·완료 히트맵: 월별 / 주차별 / 일별(평일만, 주말 발생은 다음 월요일) ── */
