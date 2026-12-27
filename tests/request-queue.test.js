@@ -1,4 +1,4 @@
-// 요청함: 근무시간 제외, 보호 확인, 갱신→보고서 순서, 실패 시 이름 복구, 중단된 건 재처리 금지
+// 요청함: 근무시간 제외, 보호 확인, 등록·갱신→보고서 순서, 실패 시 이름 복구, 중단된 건 재처리 금지
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -13,7 +13,7 @@ const iter = a => { let i = 0; return { hasNext: () => i < a.length, next: () =>
 const file = (name, t) => ({ name, getName() { return this.name; }, setName(n) { this.name = n; }, getBlob: () => 'blob:' + name, getLastUpdated: () => new Date(t) });
 
 function env(rows, opt = {}) {
-  const calls = [];
+  const calls = [], 등록됨 = new Set(opt.registered || []);
   const data = [HEAD.slice()].concat(rows.map(r => HEAD.map((_, i) => r[i] ?? '')));
   const protection = Object.assign({
     isWarningOnly: () => false, canDomainEdit: () => false, getUnprotectedRanges: () => [], getEditors: () => [user('admin@x.kr')],
@@ -43,10 +43,11 @@ function env(rows, opt = {}) {
       return f === 'u' ? String(k.getUTCDay() || 7) : f === 'H' ? String(k.getUTCHours()) : k.toISOString();
     } },
     _관리자이메일여부_: e => e === 'admin@x.kr',
-    _건조회: (s, no) => (no.startsWith('AI') ? { 순번: 1, 접수번호: no, 기업명: '가나', 제품명: 'P' } : null),
+    DriveApp: { getFileById: id => (opt.byId || {})[id] },
+    _건조회: (s, no) => (no.startsWith('AI') || 등록됨.has(no) ? { 순번: 1, 접수번호: no, 기업명: '가나', 제품명: 'P' } : null),
     _폴더명값정리_: v => v,
     _보고서폴더조회_: () => reportFolder,
-    _엑셀파싱처리: (blob, name, alert, job, mode, no) => { calls.push(`갱신:${no}:${name}:${alert}:${mode}`); return opt.refreshMessage || '엑셀 파싱 완료\n\n신규 등록: 0건\n갱신: 1건 — 유지'; },
+    _엑셀파싱처리: (blob, name, alert, job, mode, no) => { calls.push(`${mode}:${no}:${name}:${alert}:${mode}`); if (mode === '등록') { (opt.newNos || []).forEach(n => 등록됨.add(n)); return `엑셀 파싱 완료\n\n신규 등록: ${(opt.newNos || []).length}건`; } return opt.refreshMessage || '엑셀 파싱 완료\n\n신규 등록: 0건\n갱신: 1건 — 유지'; },
     _증적명세서Docs생성: (s, 건) => {
       calls.push('보고서:' + 건.접수번호);
       if (reportFolder.getFilesByName(`(${건.접수번호}) 기술심사보고서_가나`).hasNext()) throw new Error('이미 같은 이름');
@@ -136,10 +137,38 @@ for (const opt of [{ unprotected: true }, { protection: { canDomainEdit: () => t
   eq(r.완료 + '/' + r.남음, '1/1', '시간 한도'); eq(e.data[2][4], '', '남은 건 상태');
 }
 
-// 9) 배포 대상·의존 함수·권한 범위
+// 9) 등록: 지정한 엑셀로 메뉴와 같은 '등록' 모드를 부르고, 이어서 보고서를 만든다
+const ID = 'a'.repeat(30);
+{
+  const e = env([['', 'NEW1', '등록+보고서', `https://drive.google.com/file/d/${ID}/view`]], { byId: { [ID]: file('신청.xlsx', 1) }, newNos: ['NEW1'] });
+  eq(e.q._요청함처리_().완료, 1, '등록 완료 수');
+  eq(e.calls.slice(1).join('|'), '등록:NEW1:신청.xlsx:false:등록|보고서:NEW1', '등록 호출 순서'); has(e.data[1][6], '등록 완료 (신청.xlsx)', '등록 결과');
+}
+// 10) 이미 있는 번호, 엑셀 미지정은 등록하지 않는다. 등록되지 않고 '건너뜀'으로 돌아오면 실패로 적는다
+{
+  const e = env([['', 'AI1', '등록', ID], ['', 'NEW1', '등록']], { byId: { [ID]: file('신청.xlsx', 1) } });
+  e.q._요청함처리_();
+  has(e.data[1][6], '이미 접수대장에', '중복 등록 거부'); has(e.data[2][6], '엑셀 파일 ID', '엑셀 미지정'); eq(e.calls.length, 1, '등록 함수 호출 없음');
+  const x = env([['', 'NEW1', '등록+보고서', ID]], { byId: { [ID]: file('빈건.xlsx', 1) } });
+  x.q._요청함처리_();
+  eq(x.data[1][4], '실패', '등록 안 됨'); eq(x.calls.some(c => c.startsWith('보고서')), false, '등록 실패 후 보고서 없음');
+}
+
+// 11) 끊긴 등록은 다시 처리하지 않고, 지운 뒤 다시 등록하라고 알린다
+{
+  const e = env([['', 'NEW1', '등록+보고서', ID, '처리중'], ['', 'AI1', '등록', ID], ['', 'AI2', '갱신', '', '처리중']], { byId: { [ID]: file('신청.xlsx', 1) } });
+  e.q._요청함처리_();
+  eq(e.data[1][4], '확인 필요', '끊긴 등록'); has(e.data[1][6], '접수번호 1건 삭제', '끊긴 등록 안내'); has(e.data[2][6], '접수번호 1건 삭제', '이미 있는 번호 안내');
+  if (e.data[3][6].includes('1건 삭제')) throw new Error('끊긴 갱신에 삭제를 안내함');
+  eq(e.calls.length, 1, '끊긴 건 재처리 없음');
+  has(read('Main.js'), '접수번호 1건 삭제', '안내한 메뉴가 있음');
+}
+
+// 12) 배포 대상·의존 함수·권한 범위
 has(read('.claspignore'), '!RequestQueue.js', 'claspignore');
 const all = fs.readdirSync(root).filter(f => f.endsWith('.js')).map(read).join('\n');
 for (const fn of ['_엑셀파싱처리', '_건조회', '_보고서폴더조회_', '_폴더명값정리_', '_증적명세서Docs생성', '_관리자이메일여부_', '_관리자여부']) has(all, `function ${fn}(`, '의존 함수');
 if (/ScriptApp\s*\.\s*(newTrigger|getProjectTriggers|deleteTrigger)\(/.test(all)) throw new Error('트리거 권한이 추가되면 모든 사용자가 다시 승인해야 합니다.');
 if (!/msg \+= `\\n갱신: \$\{갱신건수\}건/.test(read('ExcelParser.js'))) throw new Error('갱신 성공 문구가 바뀌어 요청함이 성공을 판정할 수 없습니다.');
+if (!read('ExcelParser.js').includes('신규 등록: ${등록건수}건')) throw new Error('등록 결과 문구가 바뀌어 요청함이 건수를 적을 수 없습니다.');
 console.log('Request queue test passed.');
