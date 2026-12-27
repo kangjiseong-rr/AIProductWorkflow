@@ -513,6 +513,8 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
     let s=g+g2;
     const bar=(x0,v,c)=>{if(!v)return '';const top=y(v),hh=y(0)-top,r=Math.min(4,hh,bw/2);return `<path d="M${x0},${y(0)}V${top+r}q0,-${r} ${r},-${r}h${bw-2*r}q${r},0 ${r},${r}V${y(0)}Z" fill="${c}"/>`;};
     const every=Math.max(1,Math.ceil(ms.length/(w/56)));
+    // 진행 중 칸의 라벨은 항상 표시하므로, 그 옆에서 겹칠 만큼 가까운 라벨은 생략한다.
+    const openAt=ms.findIndex(isOpen),nearOpen=i=>openAt>=0&&i!==openAt&&Math.abs(openAt-i)*band<44;
     ms.forEach((k,i)=>{
       const c=m.l+band*(i+.5);
       s+=(isOpen(k)?'<g opacity=".4">':'<g>')+bar(c-bw*1.5-1,a[k]||0,'var(--s1)')+bar(c-bw/2,v[k]||0,'#d9a535')+bar(c+bw/2+1,b[k]||0,'var(--s2)')+'</g>';
@@ -521,7 +523,7 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
 완료 ${b[k]||0}건
 누적: 접수 ${ca[k]} · 심사접수 ${cv[k]} · 완료 ${cb[k]} (접수 대비 ${pct(cb[k],ca[k])})`)}"/>`;
       const newMonth=week&&(i===0||k.slice(5,7)!==ms[i-1].slice(5,7));
-      if(i%every===0||isOpen(k))s+=`<text x="${c}" y="${h-12}" text-anchor="middle"${newMonth?' class="ann"':''}>${label(k)}${isOpen(k)?'*':''}</text>`;
+      if((i%every===0&&!nearOpen(i))||isOpen(k))s+=`<text x="${c}" y="${h-12}" text-anchor="middle"${newMonth?' class="ann"':''}>${label(k)}${isOpen(k)?'*':''}</text>`;
     });
     // 누적선은 막대 위에 겹쳐 그린다(같은 색, 가는 선 + 점)
     [[ca,'var(--s1)'],[cv,'#d9a535'],[cb,'var(--s2)']].forEach(([o,c])=>{
