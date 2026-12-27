@@ -2,7 +2,7 @@
  * ============================================================
  *  메일 초안 생성 — 기술심사 완료 내부 보고 (Gmail 임시보관함)
  * ============================================================
- *  업체가 아니라 내부 보고 라인(임우섭 팀장)에게 "이 건 심사가 끝났고
+ *  업체가 아니라 내부 보고 라인(팀장)에게 "이 건 심사가 끝났고
  *  보고서는 여기 있다"고 보고하는 메일. MailDraft.js(일정 확인 요청)와
  *  달리 완료 여부(종합판정 등)는 검증하지 않는다 — 메뉴를 실행하는 것
  *  자체가 심사원이 이미 완료로 판단했다는 전제다.
@@ -17,8 +17,17 @@
  *  되묻고, 계속 진행을 선택한 경우에만(force=true) 그대로 생성한다.
  */
 
-// 받는사람은 조직 보고 라인이 바뀌기 전까지 고정이므로 하드코딩한다.
-const 완료보고_고정수신자 = '임우섭 팀장 소프트웨어품질인증팀 <woosup.lim@tta.or.kr>';
+// 받는사람은 스크립트 속성에 둔다. 개인 메일 주소를 코드에 적지 않고, 보고 라인이 바뀌면 속성만 고친다.
+const 완료보고_수신자속성 = 'COMPLETE_REPORT_TO';
+
+/** 완료 보고 메일의 받는사람("이름 <메일>"). 설정이 없으면 Error throw. */
+function _완료보고수신자_() {
+  const 값 = String(PropertiesService.getScriptProperties().getProperty(완료보고_수신자속성) || '').trim();
+  if (!값) {
+    throw new Error(`완료 보고 메일의 받는사람이 설정되지 않았습니다.\nApps Script [프로젝트 설정] > [스크립트 속성]에 ${완료보고_수신자속성}를 추가해 주세요.`);
+  }
+  return 값;
+}
 
 /** 보고서링크(Drive/Docs URL)에서 파일 ID를 추출. 못 찾으면 빈 문자열. */
 function _보고서링크파일ID_(url) {
@@ -128,8 +137,9 @@ function 기술심사완료보고메일초안() {
     return;
   }
 
-  let 자료;
+  let 자료, 받는사람;
   try {
+    받는사람 = _완료보고수신자_();
     자료 = _완료보고메일자료_캐시조회_(ss, 접수번호);
   } catch (e) {
     ui.alert(e.message || String(e));
@@ -138,7 +148,7 @@ function 기술심사완료보고메일초안() {
 
   const template = HtmlService.createTemplateFromFile('MailDraftCompleteCC');
   template.접수번호 = 접수번호;
-  template.받는사람 = 완료보고_고정수신자;
+  template.받는사람 = 받는사람;
   template.제목 = 자료.제목;
   template.심사원목록JSON = JSON.stringify(
     _활성심사원목록_(ss).map(s => ({ 심사원명: s.심사원명, 이메일: s.이메일 }))
@@ -172,6 +182,6 @@ function _기술심사완료보고메일초안_생성(접수번호, 보고서링
   const cc = (Array.isArray(선택CC) ? 선택CC : []).map(v => String(v || '').trim()).filter(Boolean);
   if (cc.length > 0) options.cc = cc.join(',');
 
-  GmailApp.createDraft(완료보고_고정수신자, 자료.제목, 본문, options);
+  GmailApp.createDraft(_완료보고수신자_(), 자료.제목, 본문, options);
   return { 불일치: false };
 }
