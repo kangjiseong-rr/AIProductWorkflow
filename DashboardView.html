@@ -216,7 +216,8 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
       <div class="legend" id="strip-legend"></div>
       <div class="plot" id="strip"></div></div>
     <div class="card"><div class="card-head"><h3 id="volume-title">월별 접수·심사접수·완료 건수</h3><div class="seg" role="group" aria-label="집계 단위"><button type="button" data-volume="month" aria-pressed="true">월별</button><button type="button" data-volume="week" aria-pressed="false">주차별</button></div><div class="seg" role="group" aria-label="보기 방식"><button type="button" data-volview="bar" aria-pressed="true">막대</button><button type="button" data-volview="heat" aria-pressed="false">히트맵</button></div></div><div class="desc" id="volume-desc">접수는 접수일자 월, 완료는 심사완료일(없으면 적합통보일) 월 기준</div>
-      <div class="legend" id="volume-legend"><span><i class="sw" style="background:var(--s1)"></i>접수 (기업 신청)</span><span><i class="sw" style="background:#d9a535"></i>심사접수 (심사 유입)</span><span><i class="sw" style="background:var(--s2)"></i>완료</span><span><i class="sw-line" style="border-top-style:dashed;border-color:var(--sub)"></i>점선 = 누적(제도 시작부터, 오른쪽 축)</span></div>
+      <div class="seg" id="volume-series" role="group" aria-label="표시 항목" style="margin-bottom:6px"><button type="button" data-volseries="all" aria-pressed="true">통합</button><button type="button" data-volseries="recv" aria-pressed="false">접수</button><button type="button" data-volseries="rev" aria-pressed="false">심사접수</button><button type="button" data-volseries="done" aria-pressed="false">완료</button></div>
+      <div class="legend" id="volume-legend"><span data-series="recv"><i class="sw" style="background:var(--s1)"></i>접수 (기업 신청)</span><span data-series="rev"><i class="sw" style="background:#d9a535"></i>심사접수 (심사 유입)</span><span data-series="done"><i class="sw" style="background:var(--s2)"></i>완료</span><span><i class="sw-line" style="border-top-style:dashed;border-color:var(--sub)"></i>점선 = 누적(제도 시작부터, 오른쪽 축)</span></div>
       <div class="plot" id="monthly"></div></div>
     <div class="card full"><div class="card-head"><h3 id="heat-title">심사원별 주차별 배정·완료 현황</h3><div class="seg" role="group" aria-label="집계 단위"><button type="button" data-heat="month" aria-pressed="false">월별</button><button type="button" data-heat="week" aria-pressed="true">주차별</button><button type="button" data-heat="day" aria-pressed="false">일별</button></div></div><div class="desc" id="heat-desc"></div>
       <div class="heat-legend" id="heat-legend"></div>
@@ -245,7 +246,7 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
   const $=s=>document.querySelector(s);
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const BASIC=15,MAXWD=45;
-  let payload=null,data=[],state={period:$('#period').value,briefBase:'today',rateOverride:null,stdOverride:null,owner:'',trend:'month',volume:'month',volView:'bar',heat:'week',cmpWeeks:1,peer:'now',sort:{key:'active',dir:-1}};
+  let payload=null,data=[],state={period:$('#period').value,briefBase:'today',rateOverride:null,stdOverride:null,owner:'',trend:'month',volume:'month',volView:'bar',volSeries:'all',heat:'week',cmpWeeks:1,peer:'now',sort:{key:'active',dir:-1}};
 
   const median=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;};
   const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
@@ -482,7 +483,10 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
     // 이번 주·이번 달은 아직 끝나지 않았다: 흐리게 칠하고 "(진행 중)" 표시
     const curKey=keyOf(payload.today),isOpen=k=>k===curKey;
     root.querySelectorAll('[data-volview]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.volview===state.volView)));
-    $('#volume-legend').style.display=state.volView==='heat'?'none':'';
+    $('#volume-legend').style.display=$('#volume-series').style.display=state.volView==='heat'?'none':'';
+    // 표시 항목: 통합이면 셋을 묶어 그리고, 하나를 고르면 그 항목만 굵은 막대·건수·누적선으로 그린다.
+    root.querySelectorAll('[data-volseries]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.volseries===state.volSeries)));
+    root.querySelectorAll('#volume-legend [data-series]').forEach(x=>{x.style.display=state.volSeries==='all'||x.dataset.series===state.volSeries?'':'none';});
     if(state.volView==='heat'){
       // 히트맵: 행 = 접수·심사접수·완료, 칸 색은 행마다 그 행의 최댓값 대비 6단계(행끼리 규모가 달라도 각자의 높낮이가 보이게)
       const R3=[['접수','기업 신청 · 접수일자',a,HEAT,'k-a'],['심사접수','심사 유입 · 심사접수일',v,HEAT_REV,'k-r'],['완료','심사완료일(없으면 적합통보일)',b,HEAT_DONE,'k-d']];
@@ -500,24 +504,26 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
     const all=data.filter(r=>!state.owner||r.reviewer===state.owner);
     const cumOf=(rs,f)=>{const ks=rs.map(r=>f(r)).filter(Boolean).map(keyOf).sort();let j=0,n=0;const o={};ms.forEach(k=>{while(j<ks.length&&ks[j]<=k){n++;j++;}o[k]=n;});return o;};
     const ca=cumOf(all,r=>r.received),cv=cumOf(all,r=>r.review),cb=cumOf(all.filter(r=>!r.cancel),r=>r.fin);
-    const w=W(el),h=236,m={t:24,r:42,b:30,l:34},yMax=niceMax(Math.max(1,...ms.map(k=>Math.max(a[k]||0,b[k]||0,v[k]||0))));
+    const SER=[{id:'recv',o:a,cum:ca,c:'var(--s1)'},{id:'rev',o:v,cum:cv,c:'#d9a535'},{id:'done',o:b,cum:cb,c:'var(--s2)'}].filter(z=>state.volSeries==='all'||z.id===state.volSeries),single=SER.length===1;
+    const w=W(el),h=236,m={t:24,r:42,b:30,l:34},yMax=niceMax(Math.max(1,...ms.flatMap(k=>SER.map(z=>z.o[k]||0))));
     const {y,g}=frame(w,h,m,yMax,ticks(yMax),v=>v);
-    const y2Max=niceMax(Math.max(1,...ms.map(k=>Math.max(ca[k],cv[k],cb[k])))),y2=v=>m.t+(h-m.t-m.b)*(1-v/y2Max);
+    const y2Max=niceMax(Math.max(1,...ms.flatMap(k=>SER.map(z=>z.cum[k])))),y2=v=>m.t+(h-m.t-m.b)*(1-v/y2Max);
     let g2='';ticks(y2Max).forEach(t=>{g2+=`<text x="${w-m.r+6}" y="${y2(t)+4}" text-anchor="start" style="fill:var(--muted)">${t}</text>`;});
     g2+=`<text x="${w-4}" y="10" text-anchor="end" style="fill:var(--muted)">누적</text>`;
     // 접수 대비 완료 비율(누적 완료 ÷ 누적 접수). 심사접수 대비는 표시하지 않는다.
     const pct=(n,d)=>d?`${Math.round(n/d*100)}%`:'–';
     const L=ms[ms.length-1];
     g2+=`<text x="${m.l}" y="10" style="fill:var(--sub);font-weight:600">누적 완료율 ${pct(cb[L],ca[L])} <tspan style="fill:var(--muted);font-weight:400">(완료 ${cb[L]} ÷ 접수 ${ca[L]})</tspan></text>`;
-    const iw=w-m.l-m.r,band=iw/ms.length,bw=Math.max(2,Math.min(16,band*.26));
-    let s=g+g2;
+    const iw=w-m.l-m.r,band=iw/ms.length,bw=single?Math.max(3,Math.min(28,band*.66)):Math.max(2,Math.min(16,band*.26));
+    let s=g+g2,nums='';
     const bar=(x0,v,c)=>{if(!v)return '';const top=y(v),hh=y(0)-top,r=Math.min(4,hh,bw/2);return `<path d="M${x0},${y(0)}V${top+r}q0,-${r} ${r},-${r}h${bw-2*r}q${r},0 ${r},${r}V${y(0)}Z" fill="${c}"/>`;};
     const every=Math.max(1,Math.ceil(ms.length/(w/56)));
     // 진행 중 칸의 라벨은 항상 표시하므로, 그 옆에서 겹칠 만큼 가까운 라벨은 생략한다.
     const openAt=ms.findIndex(isOpen),nearOpen=i=>openAt>=0&&i!==openAt&&Math.abs(openAt-i)*band<44;
     ms.forEach((k,i)=>{
       const c=m.l+band*(i+.5);
-      s+=(isOpen(k)?'<g opacity=".4">':'<g>')+bar(c-bw*1.5-1,a[k]||0,'var(--s1)')+bar(c-bw/2,v[k]||0,'#d9a535')+bar(c+bw/2+1,b[k]||0,'var(--s2)')+'</g>';
+      s+=(isOpen(k)?'<g opacity=".4">':'<g>')+SER.map((z,j)=>bar(c-bw/2+(j-(SER.length-1)/2)*(bw+1),z.o[k]||0,z.c)).join('')+'</g>';
+      if(single&&band>=16&&SER[0].o[k])nums+=`<text x="${c}" y="${y(SER[0].o[k])-4}" text-anchor="middle" style="fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:3px">${SER[0].o[k]}</text>`;
       s+=`<rect class="hit" x="${m.l+band*i}" y="${m.t}" width="${band}" height="${y(0)-m.t}" data-tip="${esc(`${tipLabel(k)}${isOpen(k)?' (진행 중 — 아직 끝나지 않음)':''}\n접수 ${a[k]||0}건${e[k]?` (이 중 종료 ${e[k]})`:''}
 심사접수 ${v[k]||0}건
 완료 ${b[k]||0}건
@@ -526,11 +532,12 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
       if((i%every===0&&!nearOpen(i))||isOpen(k))s+=`<text x="${c}" y="${h-12}" text-anchor="middle"${newMonth?' class="ann"':''}>${label(k)}${isOpen(k)?'*':''}</text>`;
     });
     // 누적선은 막대 위에 겹쳐 그린다(같은 색, 가는 선 + 점)
-    [[ca,'var(--s1)'],[cv,'#d9a535'],[cb,'var(--s2)']].forEach(([o,c])=>{
+    SER.forEach(({cum:o,c})=>{
       const pts=ms.map((k,i)=>`${m.l+band*(i+.5)},${y2(o[k])}`).join(' ');
       s+=`<polyline fill="none" stroke="${c}" stroke-width="1.6" stroke-dasharray="4 3" points="${pts}" style="pointer-events:none"/>`;
       s+=`<circle cx="${m.l+band*(ms.length-.5)}" cy="${y2(o[L])}" r="2.6" fill="${c}" style="pointer-events:none"/>`;
     });
+    s+=nums?`<g style="pointer-events:none">${nums}</g>`:'';
     el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="${week?'주차별':'월별'} 접수·심사접수·완료 건수와 누적">${s}</svg>`;
   }
 
@@ -1323,6 +1330,7 @@ th{color:var(--sub);font-weight:600;background:#f7f6f3;cursor:pointer;user-selec
   root.querySelectorAll('[data-peer]').forEach(b=>b.addEventListener('click',()=>{state.peer=b.dataset.peer;table(sets());}));
   root.querySelectorAll('[data-heat]').forEach(b=>b.addEventListener('click',()=>{state.heat=b.dataset.heat;heat(sets());}));
   root.querySelectorAll('[data-volview]').forEach(b=>b.addEventListener('click',()=>{state.volView=b.dataset.volview;const S=sets();monthly(S.recv,S.done,S.rev);}));
+  root.querySelectorAll('[data-volseries]').forEach(b=>b.addEventListener('click',()=>{state.volSeries=b.dataset.volseries;const S=sets();monthly(S.recv,S.done,S.rev);}));
   root.querySelectorAll('[data-volume]').forEach(b=>b.addEventListener('click',()=>{state.volume=b.dataset.volume;const S=sets();monthly(S.recv,S.done,S.rev);}));
   $('#owner').addEventListener('change',e=>{state.owner=e.target.value;render();if(!$('#totals').hidden)renderTotals();});
   $('#refresh').addEventListener('click',load);
